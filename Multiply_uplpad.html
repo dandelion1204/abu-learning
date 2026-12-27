@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>九九乘法練習</title>
+
+<style>
+:root{
+  --ink:#25324a;
+  --line:#526079;
+  --bg:#fffaf3;
+  --card:#fff;
+  --accent:#ccebd2;
+  --ok:#218739;
+  --bad:#c63d3d;
+}
+*{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  height:100%;
+  overflow:hidden;
+}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+}
+
+.app{
+  max-width:620px;
+  height:100dvh;
+  margin:auto;
+  padding:9px 11px;
+  display:flex;
+  flex-direction:column;
+}
+
+h1{
+  text-align:center;
+  font-size:24px;
+  margin:0 0 9px;
+}
+
+button{
+  font:inherit;
+  color:var(--ink);
+  background:#fff;
+  border:2px solid var(--line);
+  border-radius:10px;
+  padding:8px;
+  touch-action:manipulation;
+  cursor:pointer;
+}
+
+/* 座號輸入視窗 */
+.seat-modal{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:#00000066;
+}
+.seat-modal.hidden{display:none}
+.seat-modal-card{
+  width:100%;
+  max-width:320px;
+  padding:24px 20px;
+  background:#fff;
+  border-radius:16px;
+  box-shadow:0 8px 30px #00000033;
+  text-align:center;
+}
+.seat-modal-title{
+  margin:0 0 16px;
+  font-size:21px;
+  font-weight:800;
+}
+.seat-modal-input{
+  width:120px;
+  height:48px;
+  border:2px solid var(--line);
+  border-radius:10px;
+  text-align:center;
+  font-size:24px;
+  font-weight:700;
+  font-family:inherit;
+  color:var(--ink);
+}
+.seat-modal-error{
+  min-height:22px;
+  margin-top:8px;
+  color:var(--bad);
+  font-size:14px;
+}
+.seat-modal-ok{
+  width:120px;
+  margin-top:8px;
+  background:var(--accent);
+  border-color:#5b9b6b;
+  font-weight:700;
+  font-size:17px;
+}
+
+/* 題數選擇 */
+.setting-row{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  flex-wrap:wrap;
+  margin-bottom:9px;
+}
+
+.setting-label{
+  font-size:15px;
+  font-weight:700;
+}
+
+.count-buttons{
+  display:flex;
+  gap:5px;
+}
+
+.seat-display{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin-left:7px;
+  padding:5px 12px;
+  border:2px solid #e39b32;
+  border-radius:12px;
+  background:#fff0c9;
+  color:#a94f00;
+  font-size:21px;
+  font-weight:900;
+  line-height:1.2;
+  white-space:nowrap;
+}
+
+.count-btn{
+  min-width:42px;
+  padding:7px 8px;
+  font-size:15px;
+}
+
+.count-btn.active,
+.number-btn.active{
+  background:#e6dcf7;
+  border-color:#9b82c7;
+  font-weight:700;
+}
+
+/* 乘法表選擇 */
+.number-area{
+  margin-bottom:9px;
+}
+
+.number-label{
+  text-align:center;
+  font-size:13px;
+  color:#737e90;
+  margin-bottom:5px;
+}
+
+.number-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+}
+
+.number-btn{
+  padding:9px 5px;
+  font-size:19px;
+  font-weight:700;
+}
+
+/* 答題區 */
+.work-area{
+  flex:1;
+  min-height:0;
+  margin-top:2px;
+}
+
+.board{
+  height:100%;
+  background:var(--card);
+  border-radius:18px;
+  padding:12px;
+  box-shadow:0 4px 16px #0000000d;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+
+.progress{
+  position:absolute;
+  top:13px;
+  left:90px;
+  font-size:14px;
+  color:#737e90;
+}
+
+.correction{
+  position:absolute;
+  top:13px;
+  right:15px;
+  font-size:14px;
+  color:var(--bad);
+  font-weight:700;
+}
+
+.question{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  margin-top:15px;
+  font-size:clamp(36px,9vw,58px);
+  font-weight:700;
+}
+
+.question-mark{
+  color:var(--ink);
+}
+
+.answer-box{
+  width:100px;
+  height:76px;
+  border:3px solid #7d899b;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:48px;
+  background:#fff;
+}
+
+.answer-box.filled{
+  background:#fffaf3;
+}
+
+.message{
+  min-height:28px;
+  margin-top:18px;
+  font-size:17px;
+  font-weight:700;
+  text-align:center;
+  color:var(--bad);
+}
+
+/* 數字鍵盤 */
+.keyboard{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  width:100%;
+  max-width:430px;
+  margin:9px auto 0;
+}
+
+.key{
+  font-size:23px;
+  padding:10px 2px;
+  min-width:0;
+}
+
+.key.clear{
+  background:#f9dede;
+  border-color:#c85b5b;
+  color:#b52e2e;
+  font-size:26px;
+  font-weight:800;
+}
+
+.key.confirm{
+  background:#ccebd2;
+  border-color:#5b9b6b;
+  color:#176b30;
+  font-size:26px;
+  font-weight:800;
+}
+
+/* 成績畫面 */
+.results{
+  display:none;
+  overflow:auto;
+  flex:1;
+  padding:8px 3px 15px;
+}
+
+.results.show{
+  display:block;
+}
+
+.practice.hidden{
+  display:none;
+}
+
+.score{
+  text-align:center;
+  font-size:27px;
+  font-weight:800;
+  margin:15px 0 8px;
+}
+
+.upload-status{
+  text-align:center;
+  font-size:15px;
+  font-weight:700;
+  min-height:22px;
+  margin:0 0 14px;
+  color:#526079;
+}
+
+.result-list{
+  display:grid;
+  gap:7px;
+}
+
+.result-item{
+  display:grid;
+  grid-template-columns:35px 1fr auto;
+  align-items:center;
+  padding:10px 11px;
+  background:#fff;
+  border:1px solid #d7dce4;
+  border-radius:10px;
+  font-size:17px;
+}
+
+.result-item .status{
+  font-weight:800;
+}
+
+.result-item.ok .status{color:var(--ok)}
+.result-item.bad .status{color:var(--bad)}
+
+.restart{
+  display:block;
+  width:180px;
+  margin:16px auto 0;
+  background:var(--accent);
+  font-weight:700;
+  font-size:17px;
+}
+
+/* 小螢幕 */
+@media(max-height:700px){
+  .app{padding-top:5px}
+  h1{font-size:19px;margin-bottom:5px}
+  .setting-row{margin-bottom:5px}
+  .number-area{margin-bottom:5px}
+  .board{padding:7px}
+  .question{font-size:42px}
+  .answer-box{width:80px;height:63px;font-size:40px}
+  .message{margin-top:9px}
+  .keyboard{margin-top:5px}
+  .key{padding:7px 2px}
+}
+
+@media(max-width:380px){
+  .app{padding:6px 7px}
+  h1{font-size:19px}
+  .count-btn{min-width:35px;padding:6px 5px;font-size:13px}
+  .seat-display{font-size:18px;padding:5px 9px;margin-left:3px}
+  .number-btn{padding:7px 4px;font-size:17px}
+  .question{gap:8px}
+  .answer-box{width:75px;height:62px}
+  .key{font-size:20px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- 初始座號輸入視窗 -->
+<div class="seat-modal" id="seatModal">
+  <div class="seat-modal-card">
+    <div class="seat-modal-title">請輸入座號</div>
+    <input class="seat-modal-input" id="seatModalInput"
+           type="number" min="1" max="32" step="1"
+           inputmode="numeric" placeholder="1～32">
+    <div class="seat-modal-error" id="seatModalError"></div>
+    <button type="button" class="seat-modal-ok" id="seatModalOk">OK</button>
+  </div>
+</div>
+
+<main class="app">
+
+<h1>九九乘法練習</h1>
+
+<div class="practice" id="practice">
+
+  <!-- 題數選擇 -->
+  <div class="setting-row">
+    <span class="setting-label">題數</span>
+
+    <div class="count-buttons" id="countButtons">
+      <button class="count-btn" data-count="5">5</button>
+      <button class="count-btn active" data-count="10">10</button>
+      <button class="count-btn" data-count="15">15</button>
+      <button class="count-btn" data-count="20">20</button>
+      <button class="count-btn" data-count="25">25</button>
+    </div>
+
+    <div class="seat-display" id="seatDisplay"></div>
+  </div>
+
+  <!-- 乘法表選擇 -->
+  <div class="number-area">
+    <div class="number-label">選擇要練習的乘法表（可複選）</div>
+
+    <div class="number-grid" id="numberGrid">
+      <button class="number-btn" data-num="2">2</button>
+      <button class="number-btn" data-num="3">3</button>
+      <button class="number-btn" data-num="4">4</button>
+      <button class="number-btn" data-num="5">5</button>
+
+      <button class="number-btn" data-num="6">6</button>
+      <button class="number-btn" data-num="7">7</button>
+      <button class="number-btn" data-num="8">8</button>
+      <button class="number-btn" data-num="9">9</button>
+    </div>
+  </div>
+
+  <!-- 答題區 -->
+  <div class="work-area">
+    <section class="board">
+
+      <div class="progress" id="progress">1 / 10</div>
+      <div class="correction" id="correction"></div>
+
+      <div class="question">
+        <span id="questionA">2</span>
+        <span class="question-mark">×</span>
+        <span id="questionB">3</span>
+        <span class="question-mark">＝</span>
+        <div class="answer-box" id="answerBox"></div>
+      </div>
+
+      <div class="message" id="message"></div>
+
+    </section>
+  </div>
+
+  <!-- 數字鍵盤 -->
+  <div class="keyboard" id="keyboard"></div>
+
+</div>
+
+<!-- 成績畫面 -->
+<section class="results" id="results">
+  <div class="score" id="score"></div>
+  <div class="upload-status" id="uploadStatus"></div>
+  <div class="result-list" id="resultList"></div>
+  <button class="restart" id="restart">再練一次</button>
+</section>
+
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+let totalQuestions = 10;
+let selectedNumbers = [2];
+let questionList = [];
+let questionNo = 0;
+let answerInput = "";
+let records = [];
+let correcting = false;
+let seatNo = "";
+let startTime = 0;
+
+// Google 表單設定（已填入您的表單網址與 5 個欄位編號）
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSde0EhuKho4iUIqQMJAqkEJ7C97bls0IgOMZXqAKBCEywqtMw/formResponse";
+const FORM_ENTRIES = {
+  seatNo: "entry.1151571111",          // 座號
+  totalQuestions: "entry.1686207629",  // 題數
+  selectedTables: "entry.1625909985",  // 選擇的乘法表
+  score: "entry.1059621806",           // 分數/題數 (例如 100/25)
+  wrongQuestions: "entry.1670185871"   // 錯誤的題目 (例如 2x3=6)
+};
+
+// 秒數轉 MM:SS（僅供畫面顯示）
+function formatDuration(seconds){
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+// 使用 POST + URLSearchParams 上傳至 Google 表單
+function uploadToGoogleForm(data){
+  const statusEl = $("#uploadStatus");
+  statusEl.textContent = "成績上傳中...";
+  statusEl.style.color = "#526079";
+
+  const params = new URLSearchParams();
+  params.append(FORM_ENTRIES.seatNo, data.seatNo);
+  params.append(FORM_ENTRIES.totalQuestions, data.totalQuestions);
+  params.append(FORM_ENTRIES.selectedTables, data.selectedTables);
+  params.append(FORM_ENTRIES.score, data.score);
+  params.append(FORM_ENTRIES.wrongQuestions, data.wrongQuestions);
+
+  fetch(GOOGLE_FORM_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+    },
+    body: params.toString()
+  })
+  .then(() => {
+    statusEl.textContent = "✓ 成績已送出";
+    statusEl.style.color = "var(--ok)";
+  })
+  .catch((err) => {
+    console.error("上傳失敗：", err);
+    statusEl.textContent = "✗ 上傳失敗，請檢查網路連線";
+    statusEl.style.color = "var(--bad)";
+  });
+}
+
+// 隨機整數
+function rand(a,b){
+  return Math.floor(Math.random()*(b-a+1))+a;
+}
+
+// Fisher-Yates 洗牌
+function shuffle(array){
+  for(let i=array.length-1;i>0;i--){
+    const j=rand(0,i);
+    [array[i],array[j]]=[array[j],array[i]];
+  }
+  return array;
+}
+
+// 建立題目池
+function buildQuestions(){
+  let pool=[];
+
+  selectedNumbers.forEach(num=>{
+    for(let i=1;i<=10;i++){
+      pool.push({
+        a:num,
+        b:i,
+        answer:num*i
+      });
+    }
+  });
+
+  shuffle(pool);
+
+  let result=[];
+
+  while(result.length<totalQuestions){
+    if(pool.length===0){
+      let extra=[];
+
+      selectedNumbers.forEach(num=>{
+        for(let i=1;i<=10;i++){
+          extra.push({
+            a:num,
+            b:i,
+            answer:num*i
+          });
+        }
+      });
+
+      pool=shuffle(extra);
+    }
+
+    result.push(pool.shift());
+  }
+
+  questionList=result;
+}
+
+// 顯示題目
+function render(){
+  const q=questionList[questionNo];
+
+  $("#progress").textContent=
+    `${questionNo+1} / ${totalQuestions}`;
+
+  $("#questionA").textContent=q.a;
+  $("#questionB").textContent=q.b;
+
+  $("#answerBox").textContent=answerInput;
+  $("#answerBox").classList.toggle("filled",answerInput!=="");
+
+  $("#correction").textContent=correcting?"訂正":"";
+  $("#message").textContent="";
+}
+
+// 下一題
+function nextQuestion(){
+  questionNo++;
+  answerInput="";
+  correcting=false;
+
+  if(questionNo>=totalQuestions){
+    showResults();
+    return;
+  }
+
+  render();
+}
+
+// 輸入答案
+function inputNumber(n){
+  if(answerInput.length>=2)return;
+
+  answerInput+=String(n);
+  $("#answerBox").textContent=answerInput;
+  $("#answerBox").classList.add("filled");
+  $("#message").textContent="";
+}
+
+// 清除答案
+function clearAnswer(){
+  answerInput="";
+  $("#answerBox").textContent="";
+  $("#answerBox").classList.remove("filled");
+  $("#message").textContent="";
+}
+
+// 確認答案
+function checkAnswer(){
+  if(answerInput===""){
+    $("#message").textContent="請先填寫答案喔！";
+    return;
+  }
+
+  const q=questionList[questionNo];
+  const userAnswer=Number(answerInput);
+
+  if(userAnswer!==q.answer){
+    correcting=true;
+    $("#correction").textContent="訂正";
+    $("#message").textContent="答錯了，再算一次！";
+
+    answerInput="";
+    $("#answerBox").textContent="";
+    $("#answerBox").classList.remove("filled");
+    return;
+  }
+
+  records.push({
+    no:questionNo+1,
+    a:q.a,
+    b:q.b,
+    answer:q.answer,
+    correct:!correcting
+  });
+
+  nextQuestion();
+}
+
+// 顯示成績並上傳
+function showResults(){
+  $("#practice").classList.add("hidden");
+  $("#results").classList.add("show");
+
+  const correctCount=records.filter(r=>r.correct).length;
+  const score=Math.round(correctCount/totalQuestions*100);
+  const elapsedSeconds=Math.max(0, Math.round((Date.now()-startTime)/1000));
+  const durationText=formatDuration(elapsedSeconds);
+  const tablesText=[...selectedNumbers].sort((a,b)=>a-b).join(",");
+  const wrongList=records.filter(r=>!r.correct).map(r=>`${r.a}x${r.b}=${r.answer}`);
+  const wrongText=wrongList.length>0 ? wrongList.join(", ") : "無";
+
+  $("#score").textContent=
+    `分數：${score} 分（${correctCount}/${totalQuestions}） 時間：${durationText}`;
+
+  $("#resultList").innerHTML=records.map(r=>{
+    return `
+      <div class="result-item ${r.correct?"ok":"bad"}">
+        <b>${r.no}.</b>
+        <span>${r.a} × ${r.b} ＝ ${r.answer}</span>
+        <span class="status">
+          ${r.correct?"✓ 正確":"✗ 曾答錯"}
+        </span>
+      </div>
+    `;
+  }).join("");
+
+  // 上傳至 Google 表單
+  uploadToGoogleForm({
+    seatNo: seatNo || "未填",
+    totalQuestions: String(totalQuestions),
+    selectedTables: tablesText,
+    score: score,
+    wrongQuestions: `答錯：${totalQuestions-correctCount}題（${wrongText}）`,
+  });
+}
+
+// 開始測驗
+function startSession(){
+  questionNo=0;
+  answerInput="";
+  records=[];
+  correcting=false;
+  startTime=Date.now();
+
+  buildQuestions();
+
+  $("#practice").classList.remove("hidden");
+  $("#results").classList.remove("show");
+  $("#uploadStatus").textContent="";
+
+  render();
+}
+
+// 題數選擇
+$$(".count-btn").forEach(btn=>{
+  btn.onclick=()=>{
+    totalQuestions=Number(btn.dataset.count);
+
+    $$(".count-btn").forEach(b=>{
+      b.classList.toggle("active",b===btn);
+    });
+
+    startSession();
+  };
+});
+
+// 乘法表選擇
+$$(".number-btn").forEach(btn=>{
+  btn.onclick=()=>{
+    const num=Number(btn.dataset.num);
+
+    if(selectedNumbers.includes(num)){
+      if(selectedNumbers.length===1){
+        $("#message").textContent="至少要選一個數字喔！";
+        return;
+      }
+
+      selectedNumbers=selectedNumbers.filter(n=>n!==num);
+      btn.classList.remove("active");
+    }else{
+      selectedNumbers.push(num);
+      btn.classList.add("active");
+    }
+
+    startSession();
+  };
+});
+
+// 數字鍵盤
+const keyboard=$("#keyboard");
+
+[1,2,3,4,5,6,7,8].forEach(n=>{
+  const btn=document.createElement("button");
+  btn.className="key";
+  btn.textContent=n;
+  btn.onclick=()=>inputNumber(n);
+  keyboard.appendChild(btn);
+});
+
+// 第三排：9、X、0、O
+const nine=document.createElement("button");
+nine.className="key";
+nine.textContent="9";
+nine.onclick=()=>inputNumber(9);
+
+const clear=document.createElement("button");
+clear.className="key clear";
+clear.textContent="Ｘ";
+clear.setAttribute("aria-label","清除答案");
+clear.onclick=clearAnswer;
+
+const zero=document.createElement("button");
+zero.className="key";
+zero.textContent="0";
+zero.onclick=()=>inputNumber(0);
+
+const confirm=document.createElement("button");
+confirm.className="key confirm";
+confirm.textContent="Ｏ";
+confirm.setAttribute("aria-label","確認答案");
+confirm.onclick=checkAnswer;
+
+keyboard.appendChild(nine);
+keyboard.appendChild(clear);
+keyboard.appendChild(zero);
+keyboard.appendChild(confirm);
+
+// 再練一次
+$("#restart").onclick=startSession;
+
+// Enter 鍵確認
+document.addEventListener("keydown",e=>{
+  if(!$("#seatModal").classList.contains("hidden"))return;
+  if($("#practice").classList.contains("hidden"))return;
+
+  if(e.key==="Enter"){
+    checkAnswer();
+  }
+
+  if(e.key==="Backspace"){
+    answerInput=answerInput.slice(0,-1);
+    $("#answerBox").textContent=answerInput;
+  }
+
+  if(/^\d$/.test(e.key)){
+    inputNumber(Number(e.key));
+  }
+});
+
+// 預設只選 2
+selectedNumbers=[2];
+
+$$(".number-btn").forEach(btn=>{
+  btn.classList.toggle("active",Number(btn.dataset.num)===2);
+});
+
+// 座號輸入：進入頁面時先完成座號設定
+function confirmSeat(){
+  const input=$("#seatModalInput");
+  const value=input.value.trim();
+  const number=Number(value);
+
+  if(!value || !Number.isInteger(number) || number<1 || number>32){
+    $("#seatModalError").textContent="請輸入 1～32 的座號！";
+    input.focus();
+    return;
+  }
+
+  seatNo=String(number);
+  $("#seatDisplay").textContent=`座號：${seatNo} 號`;
+  $("#seatModal").classList.add("hidden");
+  startTime=Date.now(); // 按下 OK 後重新計時
+}
+
+$("#seatModalOk").onclick=confirmSeat;
+
+$("#seatModalInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+    e.preventDefault();
+    confirmSeat();
+  }
+});
+
+$("#seatModalInput").addEventListener("input",()=>{
+  $("#seatModalError").textContent="";
+});
+
+// 初始測驗
+startSession();
+$("#seatModalInput").focus();
+</script>
+
+</body>
+</html>
